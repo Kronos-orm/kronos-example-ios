@@ -33,7 +33,7 @@ val previous = Kronos.dataSource
 val wrapper = KronosExecutionWrapper(database)
 Kronos.dataSource = { wrapper }
 try {
-    wrapper.table.createTable(NativePerson())
+    wrapper.schema.createTable(NativePerson())
     val inserted = database.transact(
         KronosTransactionOptions(KronosTransactionMode.IMMEDIATE)
     ) {
@@ -41,7 +41,7 @@ try {
             .insert().withId().execute()
     }
     val insertedId = checkNotNull(inserted.lastInsertId).toInt()
-    val person = NativePerson().select().where { it.id == insertedId }.toList().single()
+    val person = NativePerson().map().where { it.id == insertedId }.toList().single()
     return "SQLite connected: id=${person.id}, name=${person.name}"
 } finally {
     Kronos.dataSource = previous
@@ -57,7 +57,7 @@ SqliteDemo.shared.insertAndRead(name: "Kronos iOS")
 
 ## Run the iOS app
 
-Install JDK 21, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Dependency versions are managed in [gradle/libs.versions.toml](gradle/libs.versions.toml): Kotlin 2.4.21 and Kronos 0.4.0.
+Install JDK 21, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Dependency versions are managed in [gradle/libs.versions.toml](gradle/libs.versions.toml): Kotlin 2.4.21 and Kronos 0.4.1-SNAPSHOT.
 
 Build the Kronos artifacts from the sibling source checkout:
 

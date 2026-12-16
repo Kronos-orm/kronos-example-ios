@@ -8,7 +8,7 @@ import com.kotlinorm.interfaces.KPojo
 import com.kotlinorm.interfaces.KronosActionExecutionPlan
 import com.kotlinorm.interfaces.KronosPhysicalValue
 import com.kotlinorm.interfaces.KronosQueryExecutionPlan
-import com.kotlinorm.orm.select.select
+import com.kotlinorm.orm.select.map
 import com.kotlinorm.wrappers.KronosExecutionWrapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,7 +39,7 @@ class NativeTemporalIntegrationTest {
             val stored = source.toList(KronosQueryExecutionPlan("SELECT created_at FROM native_clock")) {
                 (it.get(1) as KronosPhysicalValue.Text).value
             }.single()
-            val loaded = NativeClock().select().first()
+            val loaded = NativeClock().map().first()
             assertEquals(1, loaded.id)
             assertEquals(Instant.parse(stored.replace(' ', 'T') + "Z"), loaded.createdAt)
         } finally {
