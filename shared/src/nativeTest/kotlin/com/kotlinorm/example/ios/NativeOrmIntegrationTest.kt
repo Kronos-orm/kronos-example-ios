@@ -153,7 +153,7 @@ class NativeOrmIntegrationTest {
             val unrequested = NativePerson(name="Second",status=NativeStatus.DONE,age=30).insert().execute()
             assertEquals(1, unrequested.affectedRows)
             assertNull(unrequested.lastInsertId)
-            val average = NativePerson().select { f.avgDouble(it.age).alias("average") }.first<Double>()
+            val average = NativePerson().select { avgDouble(it.age).alias("average") }.first<Double>()
             assertEquals(25.0,average)
             NativePerson(id=2).delete().by { it.id }.execute()
             NativePerson(id=1).delete().by { it.id }.execute()
