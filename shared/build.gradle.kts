@@ -11,11 +11,9 @@ plugins {
 kotlin {
     compilerOptions { freeCompilerArgs.addAll("-Xcollection-literals", "-Xcontext-sensitive-resolution") }
     val iosTargets = listOf(iosX64(), iosArm64(), iosSimulatorArm64())
-    val desktopTargets = listOf(macosX64(), macosArm64(), linuxX64(), linuxArm64(), mingwX64())
-    tvosX64()
+    val desktopTargets = listOf(macosArm64(), linuxX64(), linuxArm64(), mingwX64())
     tvosArm64()
     tvosSimulatorArm64()
-    watchosX64()
     watchosArm64()
     watchosDeviceArm64()
     watchosSimulatorArm64()
@@ -110,7 +108,7 @@ kotlin.targets.withType<KotlinNativeTarget>().configureEach {
 
 // One host compilation verifies associated-main and custom-compilation metadata in an executable.
 if (System.getProperty("os.name").startsWith("Mac")) {
-    val hostTargetName = if (System.getProperty("os.arch") in setOf("aarch64", "arm64")) "macosArm64" else "macosX64"
+    val hostTargetName = "macosArm64"
     kotlin.targets.withType<KotlinNativeTarget>().matching { it.name == hostTargetName }.configureEach {
         val mainCompilation = compilations.getByName("main")
         val benchmark = compilations.create("benchmark") {

@@ -41,7 +41,7 @@ try {
             .insert().withId().execute()
     }
     val insertedId = checkNotNull(inserted.lastInsertId).toInt()
-    val person = NativePerson().map().where { it.id == insertedId }.toList().single()
+    val person = NativePerson().where { it.id == insertedId }.toList().single()
     return "SQLite connected: id=${person.id}, name=${person.name}"
 } finally {
     Kronos.dataSource = previous
@@ -57,7 +57,7 @@ SqliteDemo.shared.insertAndRead(name: "Kronos iOS")
 
 ## Run the iOS app
 
-Install JDK 21, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Dependency versions are managed in [gradle/libs.versions.toml](gradle/libs.versions.toml): Kotlin 2.4.21 and Kronos 0.4.1-SNAPSHOT.
+Install JDK 21, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Dependency versions are managed in [gradle/libs.versions.toml](gradle/libs.versions.toml): Kotlin 2.5.0 and Kronos 0.5.0.
 
 Build the Kronos artifacts from the sibling source checkout:
 
@@ -85,10 +85,9 @@ Select the `KronosIosApp` scheme and an iOS simulator, then run. The Xcode build
 
 ## Run shared tests and desktop apps
 
-```sh
-# Intel macOS
-./gradlew :shared:macosX64Test :shared:runDebugExecutableMacosX64
+Kotlin/Native 2.5.0 requires Apple Silicon to build Apple targets.
 
+```sh
 # Apple Silicon and iOS simulator
 ./gradlew :shared:macosArm64Test :shared:iosSimulatorArm64Test :shared:runDebugExecutableMacosArm64
 
@@ -105,7 +104,7 @@ The shared tests exercise real SQLite CRUD, generated IDs, nullable values, enum
 
 Statement errors preserve the connection and existing data. A driver error inside an owned transaction aborts the transaction and rolls it back, even when the callback catches the error. Only a broken connection or unknown driver failure requires `reopen()`; reopening an in-memory database creates a new, empty database.
 
-Declared targets: iOS arm64/x64/simulatorArm64; macOS arm64/x64; tvOS arm64/x64/simulatorArm64; watchOS arm64/deviceArm64/x64/simulatorArm64; Linux x64/arm64; Windows MinGW x64.
+Declared targets: iOS arm64/x64/simulatorArm64; macOS arm64; tvOS arm64/simulatorArm64; watchOS arm64/deviceArm64/simulatorArm64; Linux x64/arm64; Windows MinGW x64.
 
 ## Project structure
 
