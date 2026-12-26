@@ -6,7 +6,6 @@ pluginManagement {
                 filter { includeGroup("com.kotlinorm"); includeGroup("com.kotlinorm.kronos-gradle-plugin") }
             }
         }
-        mavenLocal()
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -22,7 +21,6 @@ dependencyResolutionManagement {
                 filter { includeGroup("com.kotlinorm"); includeGroup("com.kotlinorm.kronos-gradle-plugin") }
             }
         }
-        mavenLocal()
         google()
         mavenCentral()
     }

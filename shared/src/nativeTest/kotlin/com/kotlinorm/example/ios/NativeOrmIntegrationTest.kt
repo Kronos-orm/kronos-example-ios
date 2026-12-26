@@ -1,12 +1,11 @@
 package com.kotlinorm.example.ios
 
-import com.kotlinorm.orm.ddl.table
+import com.kotlinorm.orm.ddl.schema
 import com.kotlinorm.functions.bundled.exts.PolymerizationFunctions.avgDouble
 import com.kotlinorm.Kronos
 import com.kotlinorm.orm.insert.insert
+import com.kotlinorm.orm.select.where
 import com.kotlinorm.orm.select.select
-import com.kotlinorm.orm.update.update
-import com.kotlinorm.orm.delete.delete
 import com.kotlinorm.orm.upsert.upsert
 import com.kotlinorm.interfaces.KronosActionExecutionPlan
 import com.kotlinorm.interfaces.KronosQueryExecutionPlan
@@ -62,17 +61,17 @@ class NativeOrmIntegrationTest {
         val source = KronosSqliteDataSource()
         val wrapper = KronosExecutionWrapper(source)
         val previous = Kronos.dataSource
-        Kronos.dataSource = { wrapper }
+        Kronos.dataSource = wrapper
         try {
             val person = com.kotlinorm.example.entities.PlatformPerson(name = "platform dependency")
-            wrapper.table.createTable(person)
+            wrapper.schema.createTable(person)
             val inserted = person.insert().withId().execute()
             assertEquals(1, inserted.affectedRows)
             val loaded = com.kotlinorm.example.entities.PlatformPerson().select().first()
             assertEquals(1, loaded.id)
             assertEquals("platform dependency", loaded.name)
             val nativeOnly = com.kotlinorm.example.entities.NativeOnlyPerson(name = "native declaration")
-            wrapper.table.createTable(nativeOnly)
+            wrapper.schema.createTable(nativeOnly)
             nativeOnly.insert().execute()
             val nativeLoaded = com.kotlinorm.example.entities.NativeOnlyPerson().select().first()
             assertEquals(1, nativeLoaded.id)
@@ -89,11 +88,11 @@ class NativeOrmIntegrationTest {
         val source = KronosSqliteDataSource()
         val wrapper = KronosExecutionWrapper(source)
         val previous = Kronos.dataSource
-        Kronos.dataSource = { wrapper }
+        Kronos.dataSource = wrapper
         try {
             val record = NativeTypedDslRecord()
-            wrapper.table.createTable(record)
-            wrapper.table.createTable(NativeTypedDslTarget())
+            wrapper.schema.createTable(record)
+            wrapper.schema.createTable(NativeTypedDslTarget())
             assertEquals(1, record.insert().execute().affectedRows)
 
             val nullableInt: ToSelect<NativeTypedDslRecord, Int?> = { it.optionalNumber }
@@ -122,7 +121,7 @@ class NativeOrmIntegrationTest {
 
             val captured = NativeTypedDslCapture()
             val insert: ToInsertSelect<NativeTypedDslRecord, String> = { captured.read() }
-            assertEquals(1, record.select().insert<NativeTypedDslTarget>(insert).execute().affectedRows)
+            assertEquals(1, record.select().insertInto<NativeTypedDslTarget>(insert).execute().affectedRows)
             assertEquals(1, captured.reads)
             assertEquals(listOf(NativeTypedDslTarget("copied")), NativeTypedDslTarget().select().toList())
             assertEquals(1, captured.reads)
@@ -138,9 +137,9 @@ class NativeOrmIntegrationTest {
         val source = KronosSqliteDataSource()
         val wrapper = KronosExecutionWrapper(source)
         val previous = Kronos.dataSource
-        Kronos.dataSource = { wrapper }
+        Kronos.dataSource = wrapper
         try {
-            wrapper.table.createTable(NativePerson())
+            wrapper.schema.createTable(NativePerson())
             val inserted=NativePerson(name="Native ORM",status=NativeStatus.READY,age=20).insert().withId().execute()
             assertEquals(1L,inserted.lastInsertId)
             assertEquals(1,inserted.affectedRows)
@@ -148,15 +147,16 @@ class NativeOrmIntegrationTest {
             val projected=NativePerson().select { [it.id,it.name] }.toList()
             assertEquals(listOf(1 to "Native ORM"),projected.map { it.id to it.name })
             assertEquals(listOf("Native ORM"),NativePerson().select { it.name }.toList<String>())
-            NativePerson(id=1,name="Updated").update { it.name }.by { it.id }.execute()
-            assertEquals(listOf(NativePerson(1,"Updated",NativeStatus.READY,20)),NativePerson().select().where { it.id==1 }.toList())
+            val updated = NativePerson().where { it.id == 1 }.update { it.name = "Updated" }.execute()
+            assertEquals(1, updated.affectedRows)
+            assertEquals(listOf(NativePerson(1,"Updated",NativeStatus.READY,20)),NativePerson().where { it.id==1 }.toList())
             val unrequested = NativePerson(name="Second",status=NativeStatus.DONE,age=30).insert().execute()
             assertEquals(1, unrequested.affectedRows)
             assertNull(unrequested.lastInsertId)
-            val average = NativePerson().select { f.avgDouble(it.age).alias("average") }.first<Double>()
+            val average = NativePerson().select { avgDouble(it.age).alias("average") }.first<Double>()
             assertEquals(25.0,average)
-            NativePerson(id=2).delete().by { it.id }.execute()
-            NativePerson(id=1).delete().by { it.id }.execute()
+            assertEquals(1, NativePerson().where { it.id == 2 }.delete().execute().affectedRows)
+            assertEquals(1, NativePerson().where { it.id == 1 }.delete().execute().affectedRows)
             assertEquals(emptyList(),NativePerson().select().toList())
         } finally {
             Kronos.dataSource=previous
@@ -176,7 +176,7 @@ class NativeOrmIntegrationTest {
             decode={ text,_ -> decodeCount++; Json.parseToJsonElement(text).jsonArray.map { it.jsonPrimitive.content } }
         ))
         try {
-            wrapper.table.createTable(NativeCodecRecord())
+            wrapper.schema.createTable(NativeCodecRecord())
             NativeCodecRecord(status=NativeStatus.READY,ordinalStatus=NativeStatus.DONE,
                 tags=listOf("数据库","Kronos"),bytes=byteArrayOf(0,1,-1),note=null).insert().execute()
             val restored=NativeCodecRecord().select().toList().single()
@@ -200,11 +200,11 @@ class NativeOrmIntegrationTest {
         val source = KronosSqliteDataSource()
         val previous = Kronos.dataSource
         val wrapper = KronosExecutionWrapper(source)
-        Kronos.dataSource = { wrapper }
+        Kronos.dataSource = wrapper
         try {
             val table = NativePerson().__tableName.replace("\"", "\"\"")
             source.execute(KronosActionExecutionPlan("CREATE TABLE \"$table\"(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT)"))
-            assertTrue(wrapper.table.syncTable(NativePerson()))
+            assertTrue(wrapper.schema.syncTable(NativePerson()))
             val columns = source.toList(KronosQueryExecutionPlan("PRAGMA table_info(\"$table\")")) {
                 (it.get("name") as KronosPhysicalValue.Text).value
             }
@@ -214,7 +214,7 @@ class NativeOrmIntegrationTest {
             NativePerson(name = "Third", status = NativeStatus.READY, age = 30).insert().execute()
             NativePerson(id = 2, name = "Second updated").upsert { it.name }.on { it.id }.onConflict().execute()
             assertEquals(listOf(NativePerson(2, "Second updated", NativeStatus.DONE, 20)),
-                NativePerson().select().where { it.id == 2 }.toList())
+                NativePerson().where { it.id == 2 }.toList())
             val page = NativePerson().select().orderBy { it.id }.page(2, 1).withTotal().toList()
             assertEquals(3, page.total)
             assertEquals(3, page.totalPages)
@@ -233,9 +233,9 @@ class NativeOrmIntegrationTest {
         val source = KronosSqliteDataSource()
         val previous = Kronos.dataSource
         val wrapper = KronosExecutionWrapper(source)
-        Kronos.dataSource = { wrapper }
+        Kronos.dataSource = wrapper
         try {
-            wrapper.table.createTable(NativeRenamedIdentity())
+            wrapper.schema.createTable(NativeRenamedIdentity())
             val inserted = NativeRenamedIdentity(name = "Physical identity").insert().withId().execute()
             assertEquals(1, inserted.affectedRows)
             assertEquals(1L, inserted.lastInsertId)
